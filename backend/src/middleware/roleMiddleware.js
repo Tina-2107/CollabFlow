@@ -1,5 +1,9 @@
 const authorizeRoles = (...allowedRoles) => {
   return (req, res, next) => {
+    console.log("User:", req.user);
+    console.log("User role:", req.user?.role);
+    console.log("Allowed roles:", allowedRoles);
+
     if (!req.user) {
       return res.status(401).json({
         success: false,

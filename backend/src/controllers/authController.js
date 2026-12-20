@@ -14,7 +14,11 @@ export const register = async (req, res) => {
         message: "Name, email and password are required",
       });
     }
-
+    if (password.length < 8) {
+      return res.status(400).json({
+        message: "Password must be at least 8 characters",
+      });
+    }
     const existingUser = await User.findOne({ email });
 
     if (existingUser) {
@@ -65,6 +69,11 @@ export const login = async (req, res) => {
         message: "Email and password are required",
       });
     }
+    if (password.length < 8) {
+      return res.status(400).json({
+        message: "Password must be at least 8 characters",
+      });
+    }
 
     const user = await User.findOne({ email });
 
@@ -105,6 +114,7 @@ export const login = async (req, res) => {
   }
 };
 
+// to get me info
 export const getMe = async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select("-password");
