@@ -1,29 +1,54 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import http from "http";
+import { Server } from "socket.io";
 
-//connect MongoDB to Express
+// Load environment variables first
+dotenv.config();
+
+// Database
 import connectDB from "./src/config/db.js";
-//routes
+
+// Routes
 import healthRoutes from "./src/routes/healthRoutes.js";
 import projectRoutes from "./src/routes/projectRoutes.js";
-import testRoutes from "./src/routes/testRoutes.js";
 import authRoutes from "./src/routes/authRoutes.js";
 
-dotenv.config();
+// Socket
+import configureSocket from "./src/socket/socket.js";
 
 const app = express();
 
+// Middleware
 app.use(
   cors({
     origin: "http://localhost:5173",
     credentials: true,
   }),
 );
+
 app.use(express.json());
 
-//routes
+// HTTP server
+const server = http.createServer(app);
 
+// Socket.IO server
+const io = new Server(server, {
+  cors: {
+    origin: "http://localhost:5173",
+    methods: ["GET", "POST"],
+    credentials: true,
+  },
+});
+
+// Configure socket authentication and events
+configureSocket(io);
+
+// Make io accessible inside controllers
+app.set("io", io);
+
+// Routes
 app.get("/", (req, res) => {
   res.json({
     message: "Collaborative Project Management API is running",
@@ -31,16 +56,24 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api/health", healthRoutes);
-
 app.use("/api/projects", projectRoutes);
-
-app.use("/api/test", testRoutes);
-
 app.use("/api/auth", authRoutes);
 
-connectDB();
-
+// Start server
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    server.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+      console.log(`Socket.IO server initialized`);
+    });
+  } catch (error) {
+    console.error("Server startup failed:", error.message);
+    process.exit(1);
+  }
+};
+
+startServer();
