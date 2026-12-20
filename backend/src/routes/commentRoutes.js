@@ -1,8 +1,7 @@
 import express from "express";
 
-import protect from "../middleware/authMiddleware.js";
-
-import { getProject } from "../middleware/ProjectMiddleware.js";
+import authMiddleware from "../middleware/authMiddleware.js";
+import getProject from "../middleware/ProjectMiddleware.js";
 
 import {
   addComment,
@@ -12,7 +11,7 @@ import {
 
 const router = express.Router();
 
-router.use(protect);
+router.use(authMiddleware);
 
 router.post("/:projectId/tasks/:taskId/comments", getProject, addComment);
 

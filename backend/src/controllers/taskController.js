@@ -13,14 +13,14 @@ export const createTask = async (req, res) => {
       });
     }
 
-    // Only managers can create and assign tasks
+    // Only members can create and assign tasks
     const membership = req.project.members.find(
       (member) => member.user.toString() === req.user._id.toString(),
     );
 
-    if (!membership || membership.role !== "MANAGER") {
+    if (!membership) {
       return res.status(403).json({
-        message: "Only project managers can create tasks",
+        message: "Only project members can create tasks",
       });
     }
 
@@ -69,21 +69,19 @@ export const createTask = async (req, res) => {
       dueDate: parsedDueDate,
     });
 
-    if (task.assignedTo) {
+    if (task.assignedTo && task.assignedTo.toString() !== req.user._id.toString()) {
       try {
         const io = req.app.get("io");
 
-        if (io) {
-          await createNotification({
-            io,
-            recipient: task.assignedTo.toString(),
-            sender: req.user._id,
-            project: req.project._id,
-            task: task._id,
-            message: `You were assigned a task: ${task.title}`,
-            type: "TASK_ASSIGNED",
-          });
-        }
+        await createNotification({
+          io,
+          recipient: task.assignedTo.toString(),
+          sender: req.user._id,
+          project: req.project._id,
+          task: task._id,
+          message: `You were assigned a task: ${task.title}`,
+          type: "TASK_ASSIGNED",
+        });
       } catch (notificationError) {
         console.error("Notification creation failed:", notificationError);
       }
@@ -177,27 +175,16 @@ export const updateTask = async (req, res) => {
       (member) => member.user.toString() === req.user._id.toString(),
     );
 
-    const isManager = membership && membership.role === "MANAGER";
-
     const isAssignedDeveloper =
-      membership &&
-      membership.role === "DEVELOPER" &&
-      task.assignedTo?.toString() === req.user._id.toString();
+      membership && task.assignedTo?.toString() === req.user._id.toString();
 
-    if (!isManager && !isAssignedDeveloper) {
+    if (!isAssignedDeveloper) {
       return res.status(403).json({
         message: "You cannot update this task",
       });
     }
 
     const { title, description, priority, dueDate } = req.body;
-
-    // Developers may only update their task's status.
-    if (!isManager) {
-      return res.status(403).json({
-        message: "Only managers can edit task details",
-      });
-    }
 
     if (title !== undefined) {
       if (typeof title !== "string" || !title.trim()) {
@@ -276,6 +263,16 @@ export const updateTaskStatus = async (req, res) => {
       });
     }
 
+    const membership = req.project.members.find(
+      (member) => member.user.toString() === req.user._id.toString(),
+    );
+
+    if (!membership) {
+      return res.status(403).json({
+        message: "Only project members can update task status",
+      });
+    }
+
     const task = await Task.findOne({
       _id: req.params.taskId,
       project: req.project._id,
@@ -287,32 +284,25 @@ export const updateTaskStatus = async (req, res) => {
       });
     }
 
-    const membership = req.project.members.find(
-      (member) => member.user.toString() === req.user._id.toString(),
-    );
-
-    const isManager = membership && membership.role === "MANAGER";
-
-    const isAssignedDeveloper =
-      membership &&
-      membership.role === "DEVELOPER" &&
-      task.assignedTo?.toString() === req.user._id.toString();
-
-    if (!isManager && !isAssignedDeveloper) {
-      return res.status(403).json({
-        message: "You cannot update this task status",
-      });
-    }
-
     task.status = status;
     await task.save();
 
+    const updatedTask = await Task.findById(task._id)
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email");
+
     return res.status(200).json({
       message: "Task status updated successfully",
-      task,
+      task: updatedTask,
     });
   } catch (error) {
     console.error("Update status error:", error);
+
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid task ID",
+      });
+    }
 
     return res.status(500).json({
       message: "Internal server error",
@@ -324,16 +314,6 @@ export const updateTaskStatus = async (req, res) => {
 
 export const deleteTask = async (req, res) => {
   try {
-    const membership = req.project.members.find(
-      (member) => member.user.toString() === req.user._id.toString(),
-    );
-
-    if (!membership || membership.role !== "MANAGER") {
-      return res.status(403).json({
-        message: "Only managers can delete tasks",
-      });
-    }
-
     const task = await Task.findOne({
       _id: req.params.taskId,
       project: req.project._id,
@@ -345,6 +325,13 @@ export const deleteTask = async (req, res) => {
       });
     }
 
+    // Only the task creator can delete it
+    if (task.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "Only the task creator can delete this task",
+      });
+    }
+
     await task.deleteOne();
 
     return res.status(200).json({
@@ -352,6 +339,12 @@ export const deleteTask = async (req, res) => {
     });
   } catch (error) {
     console.error("Delete task error:", error);
+
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid task ID",
+      });
+    }
 
     return res.status(500).json({
       message: "Internal server error",

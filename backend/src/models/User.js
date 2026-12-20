@@ -2,7 +2,7 @@
 //  ├── name
 //  ├── email
 //  ├── password
-//  └── role
+
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
@@ -25,12 +25,6 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       minlength: 6,
-    },
-
-    role: {
-      type: String,
-      enum: ["ADMIN", "MANAGER", "DEVELOPER"],
-      default: "DEVELOPER",
     },
   },
   {

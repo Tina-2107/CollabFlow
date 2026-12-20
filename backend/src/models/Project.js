@@ -34,12 +34,6 @@ const projectSchema = new mongoose.Schema(
           ref: "User",
           required: true,
         },
-
-        role: {
-          type: String,
-          enum: ["MANAGER", "DEVELOPER"],
-          default: "DEVELOPER",
-        },
       },
     ],
   },

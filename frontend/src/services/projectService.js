@@ -14,3 +14,15 @@ export const getProjectById = async (projectId) => {
   const response = await api.get(`/projects/${projectId}`);
   return response.data.project;
 };
+
+export const addProjectMember = async (projectId, email) => {
+  const response = await api.post(`/projects/${projectId}/members`, { email });
+
+  return response.data;
+};
+
+export const removeProjectMember = async (projectId, userId) => {
+  const response = await api.delete(`/projects/${projectId}/members/${userId}`);
+
+  return response.data;
+};

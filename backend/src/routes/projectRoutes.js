@@ -19,7 +19,6 @@ import {
 } from "../controllers/taskController.js";
 
 import authMiddleware from "../middleware/authMiddleware.js";
-import authorizeRoles from "../middleware/roleMiddleware.js";
 import getProject from "../middleware/projectMiddleware.js";
 
 const router = express.Router();
@@ -28,22 +27,13 @@ router.use(authMiddleware);
 //project route
 
 router.get("/", getProjects);
-router.post(
-  "/",
-  authorizeRoles("ADMIN", "MANAGER", "DEVELOPER"),
-  createProject,
-);
+router.post("/", createProject);
 router.get("/:id", getProjectById);
 router.put("/:id", updateProject);
 router.delete("/:id", deleteProject);
-router.post(
-  "/:projectId/members",
-  authMiddleware,
-  authorizeRoles("ADMIN", "MANAGER", "DEVELOPER"),
-  addMember,
-);
+// MEMBER ROUTES
+router.post("/:projectId/members", addMember);
 router.delete("/:id/members/:userId", removeMember);
-
 // TASK ROUTES
 router.post("/:id/tasks", getProject, createTask);
 

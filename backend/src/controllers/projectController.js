@@ -1,14 +1,15 @@
 import Project from "../models/Project.js";
 import mongoose from "mongoose";
 import User from "../models/User.js";
+
 //read all project
 export const getProjects = async (req, res) => {
   try {
     const projects = await Project.find({
       "members.user": req.user._id,
     })
-      .populate("owner", "name email role")
-      .populate("members.user", "name email role");
+      .populate("owner", "name email")
+      .populate("members.user", "name email");
 
     res.status(200).json({
       success: true,
@@ -226,17 +227,23 @@ export const deleteProject = async (req, res) => {
 
 // add member
 
+// Add member
 export const addMember = async (req, res) => {
   try {
     const { projectId } = req.params;
     const { email } = req.body;
 
-    console.log("PROJECT ID:", projectId);
-
     if (!mongoose.isValidObjectId(projectId)) {
       return res.status(400).json({
         success: false,
         message: "Invalid project ID",
+      });
+    }
+
+    if (!email || !email.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is required",
       });
     }
 
@@ -249,6 +256,14 @@ export const addMember = async (req, res) => {
       });
     }
 
+    // Only project owner can add members
+    if (project.owner.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Only the project owner can add members",
+      });
+    }
+
     const user = await User.findOne({
       email: email.trim().toLowerCase(),
     });
@@ -256,7 +271,7 @@ export const addMember = async (req, res) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: "User not found",
+        message: "No registered user found with this email",
       });
     }
 
@@ -271,15 +286,16 @@ export const addMember = async (req, res) => {
       });
     }
 
-    project.members.push({
-      user: user._id,
-    });
+    project.members.push({ user: user._id });
 
     await project.save();
 
+    await project.populate("members.user", "name email");
+    await project.populate("owner", "name email");
+
     return res.status(200).json({
       success: true,
-      message: "Member added successfully",
+      message: `${user.name} added to the project successfully`,
       project,
     });
   } catch (error) {
@@ -287,38 +303,74 @@ export const addMember = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Unable to add member",
     });
   }
 };
 
 // or remove member
+// Remove member
 export const removeMember = async (req, res) => {
   try {
-    const { userId } = req.params;
+    const { id, userId } = req.params;
 
-    const originalLength = req.project.members.length;
+    if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid project or user ID",
+      });
+    }
 
-    req.project.members = req.project.members.filter(
+    const project = await Project.findById(id);
+
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: "Project not found",
+      });
+    }
+
+    // Only owner can remove members
+    if (project.owner.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Only the project owner can remove members",
+      });
+    }
+
+    // Owner cannot be removed from their own project
+    if (project.owner.toString() === userId) {
+      return res.status(400).json({
+        success: false,
+        message: "Project owner cannot be removed",
+      });
+    }
+
+    const originalLength = project.members.length;
+
+    project.members = project.members.filter(
       (member) => member.user.toString() !== userId,
     );
 
-    if (req.project.members.length === originalLength) {
+    if (project.members.length === originalLength) {
       return res.status(404).json({
+        success: false,
         message: "Member not found",
       });
     }
 
-    await req.project.save();
+    await project.save();
 
     return res.status(200).json({
+      success: true,
       message: "Member removed successfully",
     });
   } catch (error) {
     console.error("Remove member error:", error);
 
     return res.status(500).json({
-      message: "Internal server error",
+      success: false,
+      message: "Unable to remove member",
     });
   }
 };

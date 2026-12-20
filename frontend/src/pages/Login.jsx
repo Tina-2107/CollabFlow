@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import useAuth from "../hooks/useAuth.js";
+import "./Login.css";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -27,37 +29,100 @@ const Login = () => {
   };
 
   return (
-    <div className="auth-container">
-      <form onSubmit={handleSubmit} className="auth-form">
-        <h1>Welcome Back</h1>
-        <p>Login to your workspace</p>
+    <div className="login-page">
+      <div className="login-brand">
+        <div className="login-brand-icon">C</div>
+        <span>CollabFlow</span>
+      </div>
 
-        {error && <p className="error">{error}</p>}
+      <main className="login-main">
+        <div className="login-card">
+          <div className="login-heading">
+            <span className="login-eyebrow">WELCOME BACK</span>
+            <h1>Sign in to your workspace</h1>
+            <p>
+              Manage your projects, collaborate with your team, and get things
+              done.
+            </p>
+          </div>
 
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
+          {error && (
+            <div className="login-error" role="alert">
+              <span>!</span>
+              {error}
+            </div>
+          )}
 
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+          <form onSubmit={handleSubmit} className="login-form">
+            <div className="login-field">
+              <label htmlFor="email">Email address</label>
+              <input
+                id="email"
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required
+              />
+            </div>
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Logging in..." : "Login"}
-        </button>
+            <div className="login-field">
+              <div className="login-label-row">
+                <label htmlFor="password">Password</label>
+              </div>
 
-        <p>
-          Don't have an account? <Link to="/register">Register</Link>
+              <div className="login-password-wrapper">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+
+                <button
+                  type="button"
+                  className="password-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" className="login-submit" disabled={loading}>
+              {loading ? (
+                <>
+                  <span className="login-spinner" />
+                  Signing in...
+                </>
+              ) : (
+                <>
+                  Sign in
+                  <span>→</span>
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="login-divider">
+            <span>NEW TO COLLABFLOW?</span>
+          </div>
+
+          <p className="login-register">
+            Don't have an account?
+            <Link to="/register">Create an account</Link>
+          </p>
+        </div>
+
+        <p className="login-footer">
+          © {new Date().getFullYear()} CollabFlow. Built for better teamwork.
         </p>
-      </form>
+      </main>
     </div>
   );
 };

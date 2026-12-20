@@ -1,22 +1,37 @@
 import Notification from "../models/Notification.js";
 
 const createNotification = async ({
+  io,
   recipient,
   sender,
+  project,
+  task = null,
   type,
   message,
-  task,
 }) => {
   try {
     const notification = await Notification.create({
       recipient,
       sender,
+      project,
+      task,
       type,
       message,
-      task,
     });
 
-    return notification;
+    const populatedNotification = await Notification.findById(notification._id)
+      .populate("sender", "name email")
+      .populate("project", "name")
+      .populate("task", "title");
+
+    if (io && recipient) {
+      io.to(`user:${recipient.toString()}`).emit(
+        "notification",
+        populatedNotification,
+      );
+    }
+
+    return populatedNotification;
   } catch (error) {
     console.error("Create notification error:", error);
     throw error;

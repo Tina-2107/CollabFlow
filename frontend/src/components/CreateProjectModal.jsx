@@ -9,13 +9,20 @@ const CreateProjectModal = ({ onClose, onCreated }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setError("");
+
+    if (!name.trim()) {
+      setError("Project name is required");
+      return;
+    }
+
     setLoading(true);
 
     try {
       const project = await createProject({
-        name,
-        description,
+        name: name.trim(),
+        description: description.trim(),
       });
 
       onCreated(project);
@@ -27,33 +34,117 @@ const CreateProjectModal = ({ onClose, onCreated }) => {
     }
   };
 
+  const handleOverlayClick = (e) => {
+    if (e.target === e.currentTarget && !loading) {
+      onClose();
+    }
+  };
+
   return (
-    <div className="modal-overlay">
-      <form className="modal" onSubmit={handleSubmit}>
-        <h2>Create Project</h2>
+    <div className="modal-overlay" onClick={handleOverlayClick}>
+      <form className="create-project-modal" onSubmit={handleSubmit}>
+        {/* Modal Header */}
+        <div className="modal-header">
+          <div className="modal-heading">
+            <div className="modal-icon">✦</div>
 
-        {error && <p className="error">{error}</p>}
+            <div>
+              <h2>Create a New Project</h2>
+              <p>Set up a workspace for your next great idea.</p>
+            </div>
+          </div>
 
-        <input
-          placeholder="Project name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-        />
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onClose}
+            disabled={loading}
+            aria-label="Close modal"
+          >
+            ×
+          </button>
+        </div>
 
-        <textarea
-          placeholder="Project description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
+        {/* Modal Body */}
+        <div className="modal-body">
+          {error && (
+            <div className="modal-error">
+              <span>!</span>
+              {error}
+            </div>
+          )}
 
-        <button disabled={loading}>
-          {loading ? "Creating..." : "Create Project"}
-        </button>
+          <div className="form-group">
+            <label htmlFor="project-name">
+              Project Name <span>*</span>
+            </label>
 
-        <button type="button" onClick={onClose}>
-          Cancel
-        </button>
+            <input
+              id="project-name"
+              type="text"
+              placeholder="e.g. AI Documentation Generator"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={100}
+              disabled={loading}
+              required
+              autoFocus
+            />
+
+            <small>Choose a clear name for your project.</small>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="project-description">Project Description</label>
+
+            <textarea
+              id="project-description"
+              placeholder="What is this project about? Describe your goals..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={4}
+              maxLength={500}
+              disabled={loading}
+            />
+
+            <small>{description.length}/500 characters</small>
+          </div>
+
+          <div className="project-info-box">
+            <span>ⓘ</span>
+            <p>
+              You can invite team members and manage tasks after creating your
+              project.
+            </p>
+          </div>
+        </div>
+
+        {/* Modal Footer */}
+        <div className="modal-footer">
+          <button
+            type="button"
+            className="modal-cancel"
+            onClick={onClose}
+            disabled={loading}
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            className="modal-submit"
+            disabled={loading || !name.trim()}
+          >
+            {loading ? (
+              <>
+                <span className="button-spinner"></span>
+                Creating...
+              </>
+            ) : (
+              <>＋ Create Project</>
+            )}
+          </button>
+        </div>
       </form>
     </div>
   );

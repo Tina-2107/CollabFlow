@@ -14,6 +14,9 @@ import connectDB from "./src/config/db.js";
 import healthRoutes from "./src/routes/healthRoutes.js";
 import projectRoutes from "./src/routes/projectRoutes.js";
 import authRoutes from "./src/routes/authRoutes.js";
+import notificationRoutes from "./src/routes/notificationRoutes.js";
+import commentRoutes from "./src/routes/commentRoutes.js";
+import dashboardRoutes from "./src/routes/dashboardRoutes.js";
 
 // Socket
 import configureSocket from "./src/socket/socket.js";
@@ -57,7 +60,10 @@ app.get("/", (req, res) => {
 
 app.use("/api/health", healthRoutes);
 app.use("/api/projects", projectRoutes);
+app.use("/api/projects", commentRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 
 // Start server
 const PORT = process.env.PORT || 5000;
